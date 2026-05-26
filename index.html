@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Portfolio Balance Desk</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="/vendor/xlsx.full.min.js" defer></script>
+    <script src="/vendor/lucide.min.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="side-nav" aria-label="Primary">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">PB</div>
+          <div>
+            <p class="eyebrow">Portfolio Balance</p>
+            <h1>Desk</h1>
+          </div>
+        </div>
+
+        <nav class="tabs" aria-label="Dashboard sections">
+          <button class="tab-button active" type="button" data-tab="portfolio" aria-label="Portfolio">
+            <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+            <span>Portfolio</span>
+          </button>
+          <button class="tab-button" type="button" data-tab="sentiment" aria-label="Cycle Read">
+            <i data-lucide="activity" aria-hidden="true"></i>
+            <span>Cycle Read</span>
+          </button>
+          <button class="tab-button" type="button" data-tab="rotation" aria-label="Fund Rotation">
+            <i data-lucide="radar" aria-hidden="true"></i>
+            <span>Fund Rotation</span>
+          </button>
+          <button class="tab-button" type="button" data-tab="rebalance" aria-label="Rebalance Plan">
+            <i data-lucide="scale" aria-hidden="true"></i>
+            <span>Rebalance</span>
+          </button>
+          <button class="tab-button" type="button" data-tab="wsb" aria-label="WSB Trends">
+            <i data-lucide="flame" aria-hidden="true"></i>
+            <span>WSB Trends</span>
+          </button>
+        </nav>
+
+        <div class="nav-footer">
+          <p class="muted-label">Last import</p>
+          <strong id="last-import">Sample data</strong>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <section class="tab-panel active" id="portfolio-panel" data-panel="portfolio">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Allocation control room</p>
+              <h2>Portfolio</h2>
+            </div>
+            <div class="header-actions">
+              <button class="icon-button" type="button" id="download-sample" aria-label="Download sample CSV" title="Download sample CSV">
+                <i data-lucide="file-down" aria-hidden="true"></i>
+              </button>
+              <button class="button secondary" type="button" id="reset-sample">
+                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                Reset sample
+              </button>
+              <button class="button primary" type="button" id="open-holding-dialog">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                Add holding
+              </button>
+            </div>
+          </div>
+
+          <section class="import-band" id="drop-zone">
+            <input id="file-input" type="file" accept=".xlsx,.xls,.csv" hidden>
+            <div class="import-icon" aria-hidden="true">
+              <i data-lucide="upload-cloud"></i>
+            </div>
+            <div>
+              <h3>Drop a broker export here 📄</h3>
+              <p>Excel or CSV files replace the current holdings. Recognized columns include ticker, name, shares, price, market value, sector, industry, asset class, country, exchange, currency, and account.</p>
+            </div>
+            <button class="button secondary" type="button" id="browse-files">
+              <i data-lucide="folder-open" aria-hidden="true"></i>
+              Browse
+            </button>
+          </section>
+
+          <section class="metric-grid" aria-label="Portfolio summary">
+            <article class="metric-card">
+              <span>💼 Total value</span>
+              <strong id="total-value">$0</strong>
+              <small id="holding-count">0 holdings</small>
+            </article>
+            <article class="metric-card">
+              <span>🎯 Largest position</span>
+              <strong id="largest-position">-</strong>
+              <small id="largest-position-detail">0%</small>
+            </article>
+            <article class="metric-card">
+              <span>🧱 Top 5 concentration</span>
+              <strong id="top-five-weight">0%</strong>
+              <small id="top-five-detail">Diversification check</small>
+            </article>
+            <article class="metric-card risk">
+              <span>⚖️ Balance status</span>
+              <strong id="risk-status">Balanced</strong>
+              <small id="risk-detail">No major alerts</small>
+            </article>
+          </section>
+
+          <section class="portfolio-layout">
+            <div class="analysis-column">
+              <section class="panel">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">Exposure map</p>
+                    <h3>Breakdown 🧭</h3>
+                  </div>
+                  <div class="segmented" role="tablist" aria-label="Breakdown mode">
+                    <button class="segment active" type="button" data-breakdown="sector">Sector</button>
+                    <button class="segment" type="button" data-breakdown="industry">Industry</button>
+                    <button class="segment" type="button" data-breakdown="assetClass">Asset</button>
+                    <button class="segment" type="button" data-breakdown="country">Region</button>
+                  </div>
+                </div>
+                <div class="breakdown-wrap">
+                  <div class="donut" id="allocation-donut" aria-label="Allocation donut"></div>
+                  <div class="bars" id="allocation-bars"></div>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">Rebalance signals</p>
+                    <h3>Concentration 🔎</h3>
+                  </div>
+                  <button class="icon-button" type="button" id="toggle-targets" aria-label="Edit target bands" title="Edit target bands">
+                    <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <div class="alert-stack" id="alert-stack"></div>
+                <div class="target-editor" id="target-editor" hidden></div>
+              </section>
+            </div>
+
+            <section class="panel holdings-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Sorted by market value</p>
+                  <h3>Holdings 🧾</h3>
+                </div>
+                <label class="search-box">
+                  <i data-lucide="search" aria-hidden="true"></i>
+                  <input id="holding-search" type="search" placeholder="Search holdings">
+                </label>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Ticker</th>
+                      <th>Name</th>
+                      <th>Industry</th>
+                      <th>Value</th>
+                      <th>Weight</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="holdings-table"></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+        </section>
+
+        <section class="tab-panel" id="sentiment-panel" data-panel="sentiment">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Retail and market sentiment</p>
+              <h2>Cycle Read</h2>
+            </div>
+            <div class="header-actions">
+              <button class="button secondary" type="button" id="refresh-sentiment">
+                <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                Refresh sentiment
+              </button>
+              <button class="button primary" type="button" id="generate-cycle-read">
+                <i data-lucide="sparkles" aria-hidden="true"></i>
+                Generate read
+              </button>
+            </div>
+          </div>
+
+          <section class="cycle-grid">
+            <article class="panel cycle-score-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Howard Marks-style posture</p>
+                  <h3 id="cycle-stage">Acceptance</h3>
+                </div>
+                <strong id="cycle-score">62</strong>
+              </div>
+              <div class="cycle-track" aria-label="Market cycle score">
+                <span>Fear</span>
+                <div class="cycle-rail">
+                  <div id="cycle-marker" class="cycle-marker"></div>
+                </div>
+                <span>Euphoria</span>
+              </div>
+              <div class="readout" id="cycle-readout"></div>
+            </article>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Inputs</p>
+                  <h3>Signal Board 📡</h3>
+                </div>
+                <span class="source-pill" id="sentiment-source">NAAIM May 13, 2026</span>
+              </div>
+              <div class="signal-list" id="signal-list"></div>
+            </section>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Valuation and leverage</p>
+                <h3>Market Heat Map 🔥</h3>
+              </div>
+              <span class="source-pill" id="valuation-source">Loading live feeds</span>
+            </div>
+            <div class="status-banner error" id="valuation-error" hidden>
+              <i data-lucide="alert-triangle" aria-hidden="true"></i>
+              <span>Valuation and leverage feeds are unavailable.</span>
+            </div>
+            <div class="valuation-grid">
+              <article class="valuation-card">
+                <div class="valuation-card-top">
+                  <div>
+                    <p class="eyebrow">S&P 500 valuation</p>
+                    <h4 id="cape-value">Loading...</h4>
+                  </div>
+                  <span id="cape-status">Live</span>
+                </div>
+                <div class="valuation-chart" id="cape-chart"></div>
+                <p id="cape-reading">Fetching Shiller CAPE valuation data.</p>
+              </article>
+              <article class="valuation-card">
+                <div class="valuation-card-top">
+                  <div>
+                    <p class="eyebrow">FINRA margin debt vs S&P 500</p>
+                    <h4 id="margin-value">Loading...</h4>
+                  </div>
+                  <span id="margin-status">Monthly</span>
+                </div>
+                <div class="valuation-chart" id="margin-chart"></div>
+                <p id="margin-reading">Fetching FINRA margin debt and S&P 500 history.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">AI reasoning</p>
+                <h3>AI Market Memo 🧠</h3>
+              </div>
+              <button class="button secondary" type="button" id="generate-ai-cycle-read">
+                <i data-lucide="bot" aria-hidden="true"></i>
+                Ask AI
+              </button>
+            </div>
+            <div class="status-banner error" id="ai-cycle-error" hidden>
+              <i data-lucide="alert-triangle" aria-hidden="true"></i>
+              <span>AI reasoning is unavailable.</span>
+            </div>
+            <div class="ai-memo" id="ai-cycle-memo">
+              <article class="ai-memo-empty">AI will generate a fresh market memo automatically from the current signal board and portfolio.</article>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Historical context</p>
+                <h3>Cycle Score Timeline 🕰️</h3>
+              </div>
+              <span class="source-pill">Model analogs</span>
+            </div>
+            <div class="cycle-history" id="cycle-history"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Buying posture</p>
+                <h3>Recommendations ✅</h3>
+              </div>
+            </div>
+            <div class="recommendation-grid" id="stock-recommendations"></div>
+          </section>
+        </section>
+
+        <section class="tab-panel" id="rotation-panel" data-panel="rotation">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Institutional positioning</p>
+              <h2>Fund Rotation</h2>
+            </div>
+            <div class="header-actions">
+              <button class="button secondary" type="button" id="edit-market-metrics">
+                <i data-lucide="pencil" aria-hidden="true"></i>
+                Edit inputs
+              </button>
+              <button class="button primary" type="button" id="refresh-market">
+                <i data-lucide="radio" aria-hidden="true"></i>
+                Refresh official feeds
+              </button>
+            </div>
+          </div>
+
+          <section class="metric-grid rotation-grid" id="market-metric-grid"></section>
+
+          <section class="rotation-layout">
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Rotation scorecard</p>
+                  <h3>Where money looks crowded 🌊</h3>
+                </div>
+                <span class="source-pill" id="market-updated">Sample feed</span>
+              </div>
+              <div class="rotation-board" id="rotation-board"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Risk posture</p>
+                  <h3>Institutional Read 🧠</h3>
+                </div>
+              </div>
+              <div class="readout" id="institutional-readout"></div>
+            </article>
+          </section>
+
+          <section class="panel source-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Feeds and cadence</p>
+                <h3>Sources</h3>
+              </div>
+            </div>
+            <div class="source-list">
+              <a href="https://naaim.org/programs/naaim-exposure-index/" target="_blank" rel="noreferrer">NAAIM Exposure Index</a>
+              <a href="https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm" target="_blank" rel="noreferrer">CFTC Commitments of Traders</a>
+              <a href="https://www.cftc.gov/dea/futures/financial_lf.htm" target="_blank" rel="noreferrer">Current CFTC TFF Futures Only</a>
+              <span>Prime brokerage net exposure and CTA estimates usually require paid research; this desk keeps editable proxy slots beside the official feeds.</span>
+            </div>
+          </section>
+        </section>
+
+        <section class="tab-panel" id="rebalance-panel" data-panel="rebalance">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Action list</p>
+              <h2>Rebalance Plan</h2>
+            </div>
+            <div class="header-actions">
+              <span class="source-pill" id="rebalance-posture">Cycle aware</span>
+            </div>
+          </div>
+
+          <section class="metric-grid" aria-label="Rebalance summary">
+            <article class="metric-card">
+              <span>🎯 Priority</span>
+              <strong id="rebalance-priority">-</strong>
+              <small id="rebalance-priority-detail">No plan yet</small>
+            </article>
+            <article class="metric-card">
+              <span>➕ Add zones</span>
+              <strong id="rebalance-add-count">0</strong>
+              <small id="rebalance-add-detail">Underweight targets</small>
+            </article>
+            <article class="metric-card">
+              <span>➖ Trim candidates</span>
+              <strong id="rebalance-trim-count">0</strong>
+              <small id="rebalance-trim-detail">AI quality screen</small>
+            </article>
+            <article class="metric-card risk">
+              <span>💵 Deployment posture</span>
+              <strong id="rebalance-cash-posture">Invested</strong>
+              <small id="rebalance-cash-detail">100% equity mandate</small>
+            </article>
+          </section>
+
+          <section class="rebalance-layout">
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">First moves</p>
+                  <h3>Action Queue ✅</h3>
+                </div>
+              </div>
+              <div class="rebalance-list" id="rebalance-actions"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Potential funding</p>
+                  <h3>AI Trim Candidates ✂️</h3>
+                </div>
+              </div>
+              <div class="rebalance-list" id="rebalance-trims"></div>
+            </article>
+          </section>
+
+          <section class="rebalance-layout">
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Where to direct additions</p>
+                  <h3>Add Candidates 🌱</h3>
+                </div>
+              </div>
+              <div class="rebalance-list" id="rebalance-adds"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Context</p>
+                  <h3>Plan Notes 🧠</h3>
+                </div>
+              </div>
+              <div class="readout" id="rebalance-notes"></div>
+            </article>
+          </section>
+        </section>
+
+        <section class="tab-panel" id="wsb-panel" data-panel="wsb">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Reddit scrape</p>
+              <h2>WSB Trends</h2>
+            </div>
+            <div class="header-actions">
+              <span class="source-pill" id="wsb-updated">Reddit hot feed</span>
+              <button class="button primary" type="button" id="refresh-wsb">
+                <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                Refresh WSB
+              </button>
+            </div>
+          </div>
+
+          <div class="status-banner error" id="wsb-error-banner" hidden>
+            <i data-lucide="alert-triangle" aria-hidden="true"></i>
+            <span>Could not load live WSB data. Try refreshing later.</span>
+          </div>
+
+          <section class="metric-grid" aria-label="WSB summary">
+            <article class="metric-card">
+              <span>🔥 Hottest ticker</span>
+              <strong id="wsb-hottest">-</strong>
+              <small id="wsb-hottest-detail">No scrape yet</small>
+            </article>
+            <article class="metric-card">
+              <span>💬 Total mentions</span>
+              <strong id="wsb-mentions">0</strong>
+              <small id="wsb-mentions-detail">Across hot posts</small>
+            </article>
+            <article class="metric-card">
+              <span>🧲 Attention level</span>
+              <strong id="wsb-attention">-</strong>
+              <small id="wsb-attention-detail">Mention + comment heat</small>
+            </article>
+            <article class="metric-card risk">
+              <span>⚠️ Read</span>
+              <strong id="wsb-risk">Speculative</strong>
+              <small id="wsb-risk-detail">Not a buy signal</small>
+            </article>
+          </section>
+
+          <section class="rebalance-layout">
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Ticker heat</p>
+                  <h3>Trending Tickers 🚀</h3>
+                </div>
+              </div>
+              <div class="wsb-list" id="wsb-ticker-list"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Source posts</p>
+                  <h3>Top Reddit Mentions 🧵</h3>
+                </div>
+              </div>
+              <div class="wsb-list" id="wsb-post-list"></div>
+            </article>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="holding-dialog">
+      <form method="dialog" id="holding-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Manual edit</p>
+            <h3 id="holding-dialog-title">Add holding</h3>
+          </div>
+          <button class="icon-button" type="button" id="close-holding-dialog" aria-label="Close" title="Close">
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+        <input type="hidden" id="holding-edit-id">
+        <div class="form-grid">
+          <label>Ticker<input id="holding-symbol" required autocomplete="off"></label>
+          <label>Name<input id="holding-name" required autocomplete="off"></label>
+          <label>Shares<input id="holding-quantity" type="number" step="0.0001"></label>
+          <label>Price<input id="holding-price" type="number" step="0.01"></label>
+          <label>Market value<input id="holding-value" type="number" step="0.01" required></label>
+          <label>Sector<input id="holding-sector" autocomplete="off"></label>
+          <label>Industry<input id="holding-industry" autocomplete="off"></label>
+          <label>Asset class<input id="holding-asset-class" autocomplete="off"></label>
+          <label>Country<input id="holding-country" autocomplete="off"></label>
+          <label>Account<input id="holding-account" autocomplete="off"></label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button secondary" type="button" id="cancel-holding">Cancel</button>
+          <button class="button primary" type="submit">
+            <i data-lucide="save" aria-hidden="true"></i>
+            Save holding
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="market-dialog">
+      <form method="dialog" id="market-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Manual feed</p>
+            <h3>Edit institutional inputs</h3>
+          </div>
+          <button class="icon-button" type="button" id="close-market-dialog" aria-label="Close" title="Close">
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="form-grid">
+          <label>NAAIM exposure %<input id="metric-naaim" type="number" step="0.01"></label>
+          <label>S&P leveraged funds net % OI<input id="metric-spx-cot" type="number" step="0.01"></label>
+          <label>Nasdaq leveraged funds net % OI<input id="metric-ndx-cot" type="number" step="0.01"></label>
+          <label>Prime brokerage net exposure %<input id="metric-prime" type="number" step="0.01"></label>
+          <label>CTA equity allocation %<input id="metric-cta" type="number" step="0.01"></label>
+          <label>Semiconductors rotation score<input id="metric-semis" type="number" step="1" min="0" max="100"></label>
+          <label>Software rotation score<input id="metric-software" type="number" step="1" min="0" max="100"></label>
+          <label>AI infrastructure score<input id="metric-ai-infrastructure" type="number" step="1" min="0" max="100"></label>
+          <label>Energy rotation score<input id="metric-energy" type="number" step="1" min="0" max="100"></label>
+          <label>Metals rotation score<input id="metric-metals" type="number" step="1" min="0" max="100"></label>
+          <label>Banks rotation score<input id="metric-banks" type="number" step="1" min="0" max="100"></label>
+          <label>Health care rotation score<input id="metric-health-care" type="number" step="1" min="0" max="100"></label>
+          <label>Industrials rotation score<input id="metric-industrials" type="number" step="1" min="0" max="100"></label>
+          <label>Utilities rotation score<input id="metric-utilities" type="number" step="1" min="0" max="100"></label>
+          <label>REITs rotation score<input id="metric-reits" type="number" step="1" min="0" max="100"></label>
+          <label>Consumer rotation score<input id="metric-consumer" type="number" step="1" min="0" max="100"></label>
+          <label>Small caps rotation score<input id="metric-small-caps" type="number" step="1" min="0" max="100"></label>
+          <label>Defensives rotation score<input id="metric-defensives" type="number" step="1" min="0" max="100"></label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button secondary" type="button" id="cancel-market">Cancel</button>
+          <button class="button primary" type="submit">
+            <i data-lucide="save" aria-hidden="true"></i>
+            Save inputs
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: portfolio-balance-desk
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: "npm start"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AI_PROVIDER
+        value: rules

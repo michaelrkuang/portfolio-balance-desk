@@ -1,0 +1,15 @@
+Ticker,Name,Shares,Price,Market Value,Sector,Industry,Asset Class,Country,Account
+NVDA,NVIDIA Corp,18,1075,19350,Information Technology,Semiconductors,Equity,United States,Taxable
+MSFT,Microsoft Corp,38,430,16340,Information Technology,Software,Equity,United States,Taxable
+AAPL,Apple Inc,52,192,9984,Information Technology,Consumer Electronics,Equity,United States,Taxable
+AMZN,Amazon.com Inc,45,182,8190,Consumer Discretionary,Internet Retail,Equity,United States,IRA
+JPM,JPMorgan Chase,34,206,7004,Financials,Banks,Equity,United States,IRA
+UNH,UnitedHealth Group,15,500,7500,Health Care,Managed Care,Equity,United States,IRA
+XOM,Exxon Mobil,72,119,8568,Energy,Integrated Oil & Gas,Equity,United States,Taxable
+CAT,Caterpillar,20,344,6880,Industrials,Machinery,Equity,United States,Taxable
+GLD,SPDR Gold Shares,36,213,7668,Precious Metals,Gold,Commodity,United States,Taxable
+GDX,VanEck Gold Miners ETF,120,36,4320,Precious Metals,Gold Miners,Equity ETF,United States,Taxable
+TLT,iShares 20+ Year Treasury Bond ETF,90,91,8190,Fixed Income,Treasury Bonds,Bond ETF,United States,IRA
+BND,Vanguard Total Bond Market ETF,140,72,10080,Fixed Income,Aggregate Bonds,Bond ETF,United States,IRA
+VNQ,Vanguard Real Estate ETF,70,84,5880,Real Estate,REITs,Equity ETF,United States,IRA
+CASH,Money Market Fund,1,6200,6200,Cash,Cash,Cash,United States,Taxable
